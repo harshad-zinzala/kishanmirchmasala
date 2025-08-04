@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Text + Table Editor</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      background: #f3f3f3;
+    }
+
+    header {
+      background: #333;
+      color: #fff;
+      padding: 1rem;
+      text-align: center;
+      font-size: 1.5rem;
+    }
+
+    .controls {
+      background: #fff;
+      padding: 1rem;
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    button {
+      padding: 8px 12px;
+      border: none;
+      background: #007bff;
+      color: white;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    button:hover {
+      background: #0056b3;
+    }
+
+    #editor {
+      padding: 2rem;
+      min-height: 80vh;
+      background: #fff;
+    }
+
+    .text-block,
+    .table-wrapper {
+      margin-bottom: 30px;
+    }
+
+    .text-block {
+      padding: 10px;
+      border: 1px solid #ccc;
+      min-height: 50px;
+      background: #fafafa;
+    }
+
+    .table-wrapper {
+      border: 1px solid #ccc;
+      padding: 10px;
+      background: #fefefe;
+    }
+
+    .table-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    table,
+    th,
+    td {
+      border: 1px solid #000;
+    }
+
+    th,
+    td {
+      padding: 8px;
+      text-align: left;
+    }
+
+    td:focus,
+    th:focus {
+      outline: 2px solid rgb(255, 153, 0);
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>KISHAN MIRCH MASALA</header>
+
+  <div class="controls">
+    <button onclick="addText()">Add Text Block</button>
+    <button onclick="addTable()">Add Table</button>
+  </div>
+
+  <div id="editor"></div>
+
+  <script>
+    let selectedCell = null;
+
+    function addText() {
+      const textDiv = document.createElement("div");
+      textDiv.className = "text-block";
+      textDiv.contentEditable = true;
+      textDiv.innerText = "Click here to write text...";
+      document.getElementById("editor").appendChild(textDiv);
+    }
+
+    function addTable() {
+      const rows = parseInt(prompt("Enter number of rows:", 2));
+      const cols = parseInt(prompt("Enter number of columns:", 2));
+      if (!rows || !cols || rows < 1 || cols < 1) return;
+
+      const wrapper = document.createElement("div");
+      wrapper.className = "table-wrapper";
+
+      const actionDiv = document.createElement("div");
+      actionDiv.className = "table-actions";
+
+      const table = document.createElement("table");
+
+      for (let i = 0; i < rows; i++) {
+        const tr = document.createElement("tr");
+        for (let j = 0; j < cols; j++) {
+          const cell = i === 0 ? document.createElement("th") : document.createElement("td");
+          cell.contentEditable = true;
+          cell.innerText = i === 0 ? `Header ${j + 1}` : `Row ${i} Col ${j + 1}`;
+          cell.addEventListener("focus", () => {
+            selectedCell = cell;
+          });
+          tr.appendChild(cell);
+        }
+        table.appendChild(tr);
+      }
+
+      // Buttons
+      const btnAddRow = createActionBtn("➕ Row", () => addRow(table));
+      const btnRemoveRow = createActionBtn("➖ Row", () => removeRow(table));
+      const btnAddCol = createActionBtn("➕ Col", () => addCol(table));
+      const btnRemoveCol = createActionBtn("➖ Col", () => removeCol(table));
+      const btnDeleteSelectedRow = createActionBtn("🗑️ Delete Selected Row", () => deleteSelectedRow(table));
+      const btnDeleteSelectedCol = createActionBtn("🗑️ Delete Selected Col", () => deleteSelectedCol(table));
+
+      actionDiv.append(btnAddRow, btnRemoveRow, btnAddCol, btnRemoveCol, btnDeleteSelectedRow, btnDeleteSelectedCol);
+      wrapper.append(actionDiv, table);
+      document.getElementById("editor").appendChild(wrapper);
+    }
+
+    function createActionBtn(label, onClick) {
+      const btn = document.createElement("button");
+      btn.textContent = label;
+      btn.onclick = onClick;
+      return btn;
+    }
+
+    function addRow(table) {
+      const row = table.insertRow();
+      const colCount = table.rows[0].cells.length;
+      for (let i = 0; i < colCount; i++) {
+        const cell = row.insertCell();
+        cell.contentEditable = true;
+        cell.innerText = `New Cell`;
+        cell.addEventListener("focus", () => selectedCell = cell);
+      }
+    }
+
+    function removeRow(table) {
+      if (table.rows.length > 1) {
+        table.deleteRow(-1);
+      }
+    }
+
+    function addCol(table) {
+      for (let i = 0; i < table.rows.length; i++) {
+        const cell = i === 0 ? document.createElement("th") : document.createElement("td");
+        cell.contentEditable = true;
+        cell.innerText = i === 0 ? `New Header` : `New Cell`;
+        cell.addEventListener("focus", () => selectedCell = cell);
+        table.rows[i].appendChild(cell);
+      }
+    }
+
+    function removeCol(table) {
+      const colCount = table.rows[0].cells.length;
+      if (colCount > 1) {
+        for (let i = 0; i < table.rows.length; i++) {
+          table.rows[i].deleteCell(-1);
+        }
+      }
+    }
+
+    function deleteSelectedRow(table) {
+      if (!selectedCell) return;
+      const row = selectedCell.parentElement;
+      if (table.rows.length > 1) {
+        table.deleteRow(row.rowIndex);
+        selectedCell = null;
+      }
+    }
+
+    function deleteSelectedCol(table) {
+      if (!selectedCell) return;
+      const colIndex = selectedCell.cellIndex;
+      const totalCols = table.rows[0].cells.length;
+      if (totalCols > 1) {
+        for (let i = 0; i < table.rows.length; i++) {
+          table.rows[i].deleteCell(colIndex);
+        }
+        selectedCell = null;
+      }
+    }
+  </script>
+
+</body>
+
+</html>
